@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL - Roue de l'Algorithme Pro</title>
+    <style>
+        :root {
+            --bg-dark: #091428;
+            --bg-card: #0A1428;
+            --bg-input: #1E2328;
+            --gold: #C8AA6E;
+            --gold-light: #F0E6D2;
+            --blue-hex: #0AC8B9;
+            --win: #0AC8B9;
+            --loss: #E84057;
+            --border: #1E282D;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #0A323C 0%, var(--bg-dark) 80%);
+            color: var(--gold-light);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        .patch-info {
+            font-size: 0.8em;
+            color: var(--blue-hex);
+            margin-bottom: 20px;
+        }
+        .grid-layout {
+            max-width: 1100px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 850px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+        .card {
+            background-color: rgba(10, 20, 40, 0.9);
+            border: 1px solid var(--gold);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            color: var(--gold);
+            margin-top: 0;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 1.05em;
+        }
+        /* ROUE */
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .pointer {
+            width: 0; height: 0; 
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 24px solid var(--blue-hex);
+            margin-bottom: -10px;
+            z-index: 10;
+        }
+        canvas {
+            border-radius: 50%;
+            border: 4px solid var(--gold);
+            transition: transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        }
+        button {
+            background: linear-gradient(180deg, #1E2328 0%, #1E282D 100%);
+            color: var(--gold);
+            border: 2px solid var(--gold);
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        button:hover:not(:disabled) {
+            background: var(--gold);
+            color: var(--bg-dark);
+            box-shadow: 0 0 12px var(--gold);
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-small { padding: 5px 10px; font-size: 11px; border-width: 1px; }
+        .btn-danger { border-color: var(--loss); color: var(--loss); }
+        .btn-danger:hover { background: var(--loss) !important; color: white !important; box-shadow: none !important; }
+
+        .result-box {
+            width: 100%;
+            text-align: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(10, 200, 185, 0.08);
+            border: 1px solid var(--blue-hex);
+            border-radius: 6px;
+        }
+        .champ-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .champ-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            object-fit: cover;
+            background: #111;
+        }
+        .champ-icon-sm {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--gold);
+            vertical-align: middle;
+        }
+
+        /* FORMULAIRE */
+        .form-row {
+            display: grid;
+            grid-template-columns: 95px 1fr;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .input-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        input, select {
+            background: var(--bg-input);
+            border: 1px solid var(--gold);
+            color: white;
+            padding: 8px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 100%;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--blue-hex); }
+        .kda-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+        .kda-inputs input { text-align: center; }
+
+        /* STATS & TABLEAUX */
+        .global-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .stat-box {
+            background: rgba(30, 35, 40, 0.7);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+        .stat-val { font-size: 1.4em; font-weight: bold; color: var(--blue-hex); }
+        .stat-label { font-size: 0.75em; color: #A09B8C; text-transform: uppercase; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th { color: var(--gold); font-size: 0.8em; text-transform: uppercase; }
+        .win-row { border-left: 4px solid var(--win); background: rgba(10, 200, 185, 0.05); }
+        .loss-row { border-left: 4px solid var(--loss); background: rgba(232, 64, 87, 0.05); }
+        .badge-win { color: var(--win); font-weight: bold; }
+        .badge-loss { color: var(--loss); font-weight: bold; }
+        .history-scroll { max-height: 400px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <h1>Roue de l'Algorithme</h1>
+    <div class="patch-info" id="patchInfo">Connexion à Riot Data Dragon...</div>
+
+    <!-- Liste d'auto-complétion dynamique -->
+    <datalist id="championsList"></datalist>
+
+    <div class="grid-layout">
+        <!-- COLONNE GAUCHE : ROUE + FORMULAIRE DE FIN DE GAME -->
+        <div>
+            <div class="card wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheel" width="260" height="260"></canvas>
+                <button id="spinBtn" style="margin-top: 15px;" onclick="spinWheel()">Lancer la Roue</button>
+
+                <div class="result-box" id="resultBox" style="display: none;">
+                    <div>
+                        Principal : <strong style="color: var(--blue-hex); font-size: 1.2em;" id="mainRoleText">-</strong> 
+                        | Secondaire : <strong style="color: #A09B8C;" id="subRoleText">-</strong>
+                    </div>
+                    <div class="champ-display" id="mainChampDisplay"></div>
+                    <div style="font-size: 0.85em; color: #A09B8C; margin-top: 8px;" id="subChampDisplay"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Enregistrer la partie terminée</h3>
+                
+                <div class="form-row">
+                    <label>Rôle joué :</label>
+                    <select id="playedRole" onchange="autoFillPlayedChampion()">
+                        <option value="TOP">TOP</option>
+                        <option value="JUNGLE">JUNGLE</option>
+                        <option value="MID">MID</option>
+                        <option value="ADC">ADC</option>
+                        <option value="SUPPORT">SUPPORT</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label>Mon Champ :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_playedChamp" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="playedChamp" list="championsList" placeholder="Champion joué" oninput="updateInputIcon('playedChamp')">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label>Résultat :</label>
+                    <select id="gameResult">
+                        <option value="WIN">VICTOIRE</option>
+                        <option value="LOSS">DÉFAITE</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label>Mon K / D / A :</label>
+                    <div class="kda-inputs">
+                        <input type="number" id="kills" placeholder="Kills" min="0">
+                        <input type="number" id="deaths" placeholder="Morts" min="0">
+                        <input type="number" id="assists" placeholder="Assists" min="0">
+                    </div>
+                </div>
+
+                <hr style="border-color: var(--border); margin: 15px 0;">
+                <p style="font-size: 0.85em; color: #A09B8C; margin-top: 0;">Équipe adverse (servira pour la prochaine roue) :</p>
+
+                <div class="form-row">
+                    <label>TOP :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_enemy_TOP" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="enemy_TOP" list="championsList" placeholder="Adversaire Top" oninput="updateInputIcon('enemy_TOP')">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>JUNGLE :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_enemy_JUNGLE" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="enemy_JUNGLE" list="championsList" placeholder="Adversaire Jungle" oninput="updateInputIcon('enemy_JUNGLE')">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>MID :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_enemy_MID" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="enemy_MID" list="championsList" placeholder="Adversaire Mid" oninput="updateInputIcon('enemy_MID')">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>ADC :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_enemy_ADC" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="enemy_ADC" list="championsList" placeholder="Adversaire ADC" oninput="updateInputIcon('enemy_ADC')">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>SUPPORT :</label>
+                    <div class="input-with-icon">
+                        <img id="icon_enemy_SUPPORT" class="champ-icon-sm" src="" style="display:none;">
+                        <input type="text" id="enemy_SUPPORT" list="championsList" placeholder="Adversaire Support" oninput="updateInputIcon('enemy_SUPPORT')">
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 15px;">
+                    <button onclick="recordGame()">Valider la game & Mettre à jour</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLONNE DROITE : STATISTIQUES & HISTORIQUE -->
+        <div>
+            <div class="card">
+                <h3>Statistiques Globales & Par Rôle</h3>
+                <div class="global-stats">
+                    <div class="stat-box">
+                        <div class="stat-val" id="statGames">0</div>
+                        <div class="stat-label">Parties</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val" id="statWinrate">0%</div>
+                        <div class="stat-label">Winrate Global</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-val" id="statKDA">0.00</div>
+                        <div class="stat-label">KDA Moyen</div>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rôle</th>
+                            <th>Games</th>
+                            <th>V - D</th>
+                            <th>Winrate</th>
+                            <th>KDA Moyen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roleStatsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h3 style="margin:0; border:none;">Historique des Parties</h3>
+                    <div>
+                        <button class="btn-small" onclick="exportData()" title="Sauvegarder en fichier">Export</button>
+                        <button class="btn-small btn-danger" onclick="clearAllData()" title="Tout effacer">Reset</button>
+                    </div>
+                </div>
+                <div class="history-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rôle</th>
+                                <th>Champion</th>
+                                <th>Résultat</th>
+                                <th>K / D / A</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const roles = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
+        const colors = ["#1E282D", "#0A323C", "#1E2328", "#091428", "#162A38"];
+        const canvas = document.getElementById("wheel");
+        const ctx = canvas.getContext("2d");
+
+        let currentRotation = 0;
+        let ddragonVersion = "14.23.1"; // Fallback
+        let championsMap = {}; // Nom français -> ID technique Riot (ex: "Maître Yi" -> "MasterYi")
+
+        // Données sauvegardées
+        let lastEnemies = JSON.parse(localStorage.getItem("lol_algo_enemies")) || {};
+        let matchHistory = JSON.parse(localStorage.getItem("lol_algo_history")) || [];
+
+        // Initialisation
+        initDataDragon();
+        drawWheel();
+        renderStatsAndHistory();
+
+        // 1. CHARGEMENT API RIOT DATA DRAGON
+        async function initDataDragon() {
+            try {
+                const vRes = await fetch("https://ddragon.leagueoflegends.com/api/versions.json");
+                const versions = await vRes.json();
+                ddragonVersion = versions[0];
+                document.getElementById("patchInfo").innerText = `Base de données Riot à jour (Patch ${ddragonVersion})`;
+
+                const cRes = await fetch(`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/data/fr_FR/champion.json`);
+                const cData = await cRes.json();
+                
+                const datalist = document.getElementById("championsList");
+                datalist.innerHTML = "";
+
+                Object.values(cData.data).forEach(champ => {
+                    championsMap[champ.name.toLowerCase()] = {
+                        id: champ.id,
+                        name: champ.name
+                    };
+                    const option = document.createElement("option");
+                    option.value = champ.name;
+                    datalist.appendChild(option);
+                });
+
+                // Rafraîchir l'affichage si des données existaient déjà
+                renderStatsAndHistory();
+            } catch (err) {
+                document.getElementById("patchInfo").innerText = "Mode hors-ligne (Auto-complétion limitée)";
+            }
+        }
+
+        function getChampIconUrl(champName) {
+            if (!champName) return "";
+            const key = champName.trim().toLowerCase();
+            if (championsMap[key]) {
+                return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${championsMap[key].id}.png`;
+            }
+            // Tentative de nettoyage si tapé sans accent/espace
+            const cleaned = champName.replace(/[^a-zA-Z]/g, '');
+            return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${cleaned}.png`;
+        }
+
+        function updateInputIcon(inputId) {
+            const val = document.getElementById(inputId).value.trim();
+            const img = document.getElementById(`icon_${inputId}`);
+            if (val.length > 1) {
+                img.src = getChampIconUrl(val);
+                img.style.display = "inline-block";
+                img.onerror = () => { img.style.display = "none"; };
+            } else {
+                img.style.display = "none";
+            }
+        }
+
+        // 2. LOGIQUE DE LA ROUE
+        function drawWheel() {
+            const numSegments = roles.length;
+            const angleStep = (2 * Math.PI) / numSegments;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2;
+
+            for (let i = 0; i < numSegments; i++) {
+                const startAngle = i * angleStep - Math.PI / 2;
+                const endAngle = startAngle + angleStep;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i];
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#C8AA6E";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + angleStep / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#F0E6D2";
+                ctx.font = "bold 16px sans-serif";
+                ctx.fillText(roles[i], radius - 20, 6);
+                ctx.restore();
+            }
+        }
+
+        function spinWheel() {
+            const btn = document.getElementById("spinBtn");
+            btn.disabled = true;
+
+            const mainIndex = Math.floor(Math.random() * roles.length);
+            let subIndex;
+            do {
+                subIndex = Math.floor(Math.random() * roles.length);
+            } while (subIndex === mainIndex);
+
+            const mainRole = roles[mainIndex];
+            const subRole = roles[subIndex];
+
+            const segmentAngle = 360 / roles.length;
+            const targetAngle = 360 - (mainIndex * segmentAngle) - (segmentAngle / 2);
+            const extraSpins = 360 * 5;
+            const currentMod = currentRotation % 360;
+            const rotationToAdd = extraSpins + (targetAngle - currentMod + 360) % 360;
+            currentRotation += rotationToAdd;
+
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                document.getElementById("resultBox").style.display = "block";
+                document.getElementById("mainRoleText").innerText = mainRole;
+                document.getElementById("subRoleText").innerText = subRole;
+
+                const mainChamp = lastEnemies[mainRole];
+                const subChamp = lastEnemies[subRole];
+
+                const mainDisplay = document.getElementById("mainChampDisplay");
+                if (mainChamp) {
+                    mainDisplay.innerHTML = `
+                        <img src="${getChampIconUrl(mainChamp)}" class="champ-icon" onerror="this.style.display='none'">
+                        <span style="font-size: 1.5em; font-weight: bold; color: var(--gold); text-transform: uppercase;">${mainChamp}</span>
+                    `;
+                } else {
+                    mainDisplay.innerHTML = `<span style="font-size: 1.2em; color: var(--gold);">Champion Libre (Pas d'historique)</span>`;
+                }
+
+                document.getElementById("subChampDisplay").innerHTML = subChamp 
+                    ? `Si autofill ${subRole} : <img src="${getChampIconUrl(subChamp)}" class="champ-icon-sm" style="width:20px;height:20px;" onerror="this.style.display='none'"> <strong>${subChamp}</strong>`
+                    : `Si autofill ${subRole} : Champion Libre`;
+
+                // Pré-remplir le formulaire de fin de game avec le rôle principal tiré
+                document.getElementById("playedRole").value = mainRole;
+                autoFillPlayedChampion();
+
+                btn.disabled = false;
+            }, 3500);
+        }
+
+        function autoFillPlayedChampion() {
+            const selectedRole = document.getElementById("playedRole").value;
+            const suggestedChamp = lastEnemies[selectedRole] || "";
+            document.getElementById("playedChamp").value = suggestedChamp;
+            updateInputIcon("playedChamp");
+        }
+
+        // 3. ENREGISTREMENT DE LA PARTIE
+        function recordGame() {
+            const role = document.getElementById("playedRole").value;
+            const champion = document.getElementById("playedChamp").value.trim();
+            const result = document.getElementById("gameResult").value;
+            const kills = parseInt(document.getElementById("kills").value) || 0;
+            const deaths = parseInt(document.getElementById("deaths").value) || 0;
+            const assists = parseInt(document.getElementById("assists").value) || 0;
+
+            if (!champion) {
+                alert("Indique au moins le champion que tu as joué !");
+                return;
+            }
+
+            // Sauvegarder la partie dans l'historique
+            const gameEntry = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+                role,
+                champion,
+                result,
+                kills,
+                deaths,
+                assists
+            };
+            matchHistory.unshift(gameEntry);
+            localStorage.setItem("lol_algo_history", JSON.stringify(matchHistory));
+
+            // Mettre à jour les ennemis pour la prochaine roue
+            const newEnemies = {
+                TOP: document.getElementById("enemy_TOP").value.trim(),
+                JUNGLE: document.getElementById("enemy_JUNGLE").value.trim(),
+                MID: document.getElementById("enemy_MID").value.trim(),
+                ADC: document.getElementById("enemy_ADC").value.trim(),
+                SUPPORT: document.getElementById("enemy_SUPPORT").value.trim()
+            };
+
+            // On ne met à jour que les champs renseignés (pratique si on a oublié un poste)
+            roles.forEach(r => {
+                if (newEnemies[r]) lastEnemies[r] = newEnemies[r];
+            });
+            localStorage.setItem("lol_algo_enemies", JSON.stringify(lastEnemies));
+
+            // Réinitialiser les champs de saisie de la partie
+            document.getElementById("playedChamp").value = "";
+            document.getElementById("icon_playedChamp").style.display = "none";
+            document.getElementById("kills").value = "";
+            document.getElementById("deaths").value = "";
+            document.getElementById("assists").value = "";
+            roles.forEach(r => {
+                document.getElementById(`enemy_${r}`).value = "";
+                document.getElementById(`icon_enemy_${r}`).style.display = "none";
+            });
+
+            renderStatsAndHistory();
+            alert("Partie enregistrée ! Tu peux relancer la roue pour la suivante.");
+        }
+
+        // 4. CALCUL DES STATISTIQUES & AFFICHAGE
+        function renderStatsAndHistory() {
+            const totalGames = matchHistory.length;
+            let totalWins = 0, totalK = 0, totalD = 0, totalA = 0;
+
+            const roleStats = {};
+            roles.forEach(r => roleStats[r] = { games: 0, wins: 0, k: 0, d: 0, a: 0 });
+
+            matchHistory.forEach(g => {
+                if (g.result === "WIN") totalWins++;
+                totalK += g.kills;
+                totalD += g.deaths;
+                totalA += g.assists;
+
+                if (roleStats[g.role]) {
+                    roleStats[g.role].games++;
+                    if (g.result === "WIN") roleStats[g.role].wins++;
+                    roleStats[g.role].k += g.kills;
+                    roleStats[g.role].d += g.deaths;
+                    roleStats[g.role].a += g.assists;
+                }
+            });
+
+            // Stats Globales
+            document.getElementById("statGames").innerText = totalGames;
+            const globalWR = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
+            document.getElementById("statWinrate").innerText = `${globalWR}%`;
+            const globalKDA = totalD === 0 ? (totalK + totalA).toFixed(2) : ((totalK + totalA) / totalD).toFixed(2);
+            document.getElementById("statKDA").innerText = totalGames > 0 ? globalKDA : "0.00";
+
+            // Stats par Rôle
+            const roleBody = document.getElementById("roleStatsBody");
+            roleBody.innerHTML = "";
+            roles.forEach(r => {
+                const s = roleStats[r];
+                const losses = s.games - s.wins;
+                const wr = s.games > 0 ? Math.round((s.wins / s.games) * 100) + "%" : "-";
+                const kda = s.games > 0 
+                    ? (s.d === 0 ? (s.k + s.a).toFixed(2) : ((s.k + s.a) / s.d).toFixed(2)) 
+                    : "-";
+
+                roleBody.innerHTML += `
+                    <tr>
+                        <td><strong>${r}</strong></td>
+                        <td>${s.games}</td>
+                        <td><span style="color:var(--win)">${s.wins}V</span> - <span style="color:var(--loss)">${losses}D</span></td>
+                        <td>${wr}</td>
+                        <td>${kda}</td>
+                    </tr>
+                `;
+            });
+
+            // Historique des parties
+            const histBody = document.getElementById("historyBody");
+            histBody.innerHTML = "";
+            if (totalGames === 0) {
+                histBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#A09B8C;">Aucune partie enregistrée.</td></tr>`;
+            } else {
+                matchHistory.forEach(g => {
+                    const rowClass = g.result === "WIN" ? "win-row" : "loss-row";
+                    const resText = g.result === "WIN" ? `<span class="badge-win">VICTOIRE</span>` : `<span class="badge-loss">DÉFAITE</span>`;
+                    histBody.innerHTML += `
+                        <tr class="${rowClass}">
+                            <td><strong>${g.role}</strong><br><span style="font-size:0.75em;color:#A09B8C;">${g.date}</span></td>
+                            <td>
+                                <img src="${getChampIconUrl(g.champion)}" class="champ-icon-sm" onerror="this.style.display='none'">
+                                ${g.champion}
+                            </td>
+                            <td>${resText}</td>
+                            <td><strong>${g.kills}</strong> / <span style="color:var(--loss)">${g.deaths}</span> / <strong>${g.assists}</strong></td>
+                            <td style="text-align:right;">
+                                <button class="btn-small btn-danger" onclick="deleteGame(${g.id})" title="Supprimer">X</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function deleteGame(id) {
+            if (confirm("Supprimer cette partie de l'historique ?")) {
+                matchHistory = matchHistory.filter(g => g.id !== id);
+                localStorage.setItem("lol_algo_history", JSON.stringify(matchHistory));
+                renderStatsAndHistory();
+            }
+        }
+
+        function clearAllData() {
+            if (confirm("Attention : cela va effacer tout ton historique et tes stats. Continuer ?")) {
+                localStorage.removeItem("lol_algo_history");
+                localStorage.removeItem("lol_algo_enemies");
+                matchHistory = [];
+                lastEnemies = {};
+                renderStatsAndHistory();
+            }
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ matchHistory, lastEnemies }));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", "lol_roue_algorithme_backup.json");
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+        }
+    </script>
+</body>
+</html>
