@@ -234,6 +234,8 @@
         .loss-row { border-left: 4px solid var(--loss); background: rgba(232, 64, 87, 0.05); }
         .badge-win { color: var(--win); font-weight: bold; }
         .badge-loss { color: var(--loss); font-weight: bold; }
+        .remake-row { border-left: 4px solid #A09B8C; background: rgba(160, 155, 140, 0.08); }
+        .badge-remake { color: #A09B8C; font-weight: bold; }
         .history-scroll { max-height: 400px; overflow-y: auto; }
     </style>
 </head>
@@ -314,6 +316,7 @@
                     <select id="gameResult">
                         <option value="WIN">VICTOIRE</option>
                         <option value="LOSS">DÉFAITE</option>
+                        <option value="REMAKE">REMAKE (Neutre)</option>
                     </select>
                 </div>
 
@@ -745,13 +748,17 @@
 
         // --- STATS & HISTORIQUE ---
         function renderStatsAndHistory() {
-            const totalGames = matchHistory.length;
+            let totalCountedGames = 0; // Uniquement V et D
             let totalWins = 0, totalK = 0, totalD = 0, totalA = 0;
 
             const roleStats = {};
             roles.forEach(r => roleStats[r] = { games: 0, wins: 0, k: 0, d: 0, a: 0 });
 
             matchHistory.forEach(g => {
+                // On ignore les REMAKES dans les calculs de stats
+                if (g.result === "REMAKE") return;
+
+                totalCountedGames++;
                 if (g.result === "WIN") totalWins++;
                 totalK += g.kills;
                 totalD += g.deaths;
@@ -766,11 +773,11 @@
                 }
             });
 
-            document.getElementById("statGames").innerText = totalGames;
-            const globalWR = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
+            document.getElementById("statGames").innerText = totalCountedGames;
+            const globalWR = totalCountedGames > 0 ? Math.round((totalWins / totalCountedGames) * 100) : 0;
             document.getElementById("statWinrate").innerText = `${globalWR}%`;
             const globalKDA = totalD === 0 ? (totalK + totalA).toFixed(2) : ((totalK + totalA) / totalD).toFixed(2);
-            document.getElementById("statKDA").innerText = totalGames > 0 ? globalKDA : "0.00";
+            document.getElementById("statKDA").innerText = totalCountedGames > 0 ? globalKDA : "0.00";
 
             const roleBody = document.getElementById("roleStatsBody");
             roleBody.innerHTML = "";
@@ -795,12 +802,21 @@
 
             const histBody = document.getElementById("historyBody");
             histBody.innerHTML = "";
-            if (totalGames === 0) {
+            if (matchHistory.length === 0) {
                 histBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#A09B8C;">Aucune partie enregistrée.</td></tr>`;
             } else {
                 matchHistory.forEach(g => {
-                    const rowClass = g.result === "WIN" ? "win-row" : "loss-row";
-                    const resText = g.result === "WIN" ? `<span class="badge-win">VICTOIRE</span>` : `<span class="badge-loss">DÉFAITE</span>`;
+                    let rowClass = "loss-row";
+                    let resText = `<span class="badge-loss">DÉFAITE</span>`;
+                    
+                    if (g.result === "WIN") {
+                        rowClass = "win-row";
+                        resText = `<span class="badge-win">VICTOIRE</span>`;
+                    } else if (g.result === "REMAKE") {
+                        rowClass = "remake-row";
+                        resText = `<span class="badge-remake">REMAKE</span>`;
+                    }
+
                     histBody.innerHTML += `
                         <tr class="${rowClass}">
                             <td><strong>${g.role}</strong><br><span style="font-size:0.75em;color:#A09B8C;">${g.date}</span></td>
